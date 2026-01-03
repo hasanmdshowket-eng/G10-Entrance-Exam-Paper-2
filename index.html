@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ESEE | Elite Selection Entrance Examination</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        /* === ACADEMIC DESIGN SYSTEM === */
+        :root {
+            --primary: #800020;      /* Crimson (Oxford/Harvard Red) */
+            --secondary: #1a2a6c;    /* Royal Blue */
+            --accent: #d4af37;       /* Metallic Gold */
+            --paper: #f9f7f1;        /* Parchment */
+            --text: #2c3e50;         /* Charcoal */
+            --danger: #c0392b;
+            --success: #27ae60;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Times New Roman', Times, serif;
+            background: linear-gradient(135deg, #2c3e50 0%, #000000 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: var(--text);
+            overflow: hidden;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1200px;
+            height: 95vh;
+            background: var(--paper);
+            border: 8px double var(--primary);
+            box-shadow: 0 0 50px rgba(0,0,0,0.8);
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* === SCREEN TRANSITIONS === */
+        .screen {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            display: flex;
+            flex-direction: column;
+            background: var(--paper);
+            z-index: 10;
+            transition: opacity 0.4s ease;
+        }
+
+        .screen.hidden {
+            display: none !important;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        /* === TYPOGRAPHY === */
+        h1, h2, h3 { 
+            text-transform: uppercase; 
+            letter-spacing: 2px; 
+            color: var(--primary);
+            text-align: center;
+        }
+        
+        .hero-title {
+            font-size: 3.5rem;
+            border-bottom: 3px solid var(--accent);
+            padding-bottom: 20px;
+            margin-bottom: 15px;
+            text-shadow: 1px 1px 0px rgba(0,0,0,0.1);
+        }
+
+        .subtitle {
+            font-size: 1.4rem;
+            font-style: italic;
+            color: var(--secondary);
+            margin-bottom: 40px;
+            text-align: center;
+        }
+
+        /* === START SCREEN === */
+        .start-wrapper {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 40px;
+            background: radial-gradient(circle, #fff 0%, #f0f0f0 100%);
+        }
+
+        .instruction-box {
+            border: 2px solid var(--primary);
+            background: white;
+            padding: 30px;
+            max-width: 800px;
+            margin-bottom: 30px;
+            box-shadow: 10px 10px 0px rgba(0,0,0,0.1);
+        }
+
+        .instruction-box h3 { border-bottom: 1px solid #ccc; padding-bottom: 10px; margin-bottom: 15px; }
+        .instruction-box li { margin-bottom: 12px; font-size: 1.2rem; line-height: 1.4; }
+
+        .input-group { margin-bottom: 15px; width: 100%; max-width: 450px; }
+        .input-group input {
+            width: 100%;
+            padding: 15px;
+            font-family: 'Times New Roman', serif;
+            font-size: 1.3rem;
+            border: 2px solid var(--primary);
+            background: white;
+            color: var(--primary);
+            text-align: center;
+            transition: all 0.3s;
+        }
+        .input-group input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 10px rgba(212, 175, 55, 0.3); }
+
+        /* === HUD === */
+        .hud {
+            background: var(--primary);
+            color: var(--accent);
+            padding: 0 40px;
+            height: 80px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 5px solid var(--accent);
+            flex-shrink: 0;
+        }
+
+        .timer-box {
+            font-family: 'Courier New', monospace;
+            font-size: 2.2rem;
+            font-weight: bold;
+            font-variant-numeric: tabular-nums;
+            background: rgba(0,0,0,0.2);
+            padding: 5px 15px;
+            border-radius: 4px;
+        }
+
+        /* === FUSE BAR === */
+        .fuse-track {
+            width: 100%;
+            height: 10px;
+            background: #e0e0e0;
+            position: relative;
+            flex-shrink: 0;
+        }
+        .fuse-fill {
+            height: 100%;
+            width: 100%;
+            background: var(--secondary);
+            transition: width 1s linear;
+        }
+
+        /* === QUESTION AREA === */
+        .q-stage {
+            flex: 1;
+            padding: 40px 100px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            background: radial-gradient(circle at center, #fff, #f9f7f1);
+        }
+
+        .q-meta {
+            font-size: 1rem;
+            color: var(--secondary);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 20px;
+            font-weight: bold;
+            border-left: 5px solid var(--accent);
+            padding-left: 15px;
+        }
+
+        .q-context {
+            background: #fff;
+            padding: 25px;
+            border: 1px solid #ccc;
+            border-top: 3px solid var(--primary);
+            margin-bottom: 30px;
+            font-size: 1.25rem;
+            line-height: 1.6;
+            text-align: justify;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+
+        .q-text {
+            font-size: 1.6rem;
+            font-weight: bold;
+            color: var(--primary);
+            margin-bottom: 35px;
+            line-height: 1.4;
+        }
+
+        /* === OPTIONS === */
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 15px;
+        }
+
+        .option-card {
+            background: white;
+            border: 2px solid #ccc;
+            padding: 18px 30px;
+            font-size: 1.3rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+        }
+
+        .option-card:hover { border-color: var(--secondary); background: #f0f4f8; transform: translateX(5px); }
+        .option-card.selected { 
+            border-color: var(--primary); 
+            background: var(--primary); 
+            color: var(--accent); 
+            font-weight: bold;
+        }
+
+        /* === CONTROLS === */
+        .controls {
+            padding: 25px 50px;
+            background: #eee;
+            border-top: 1px solid #ccc;
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            flex-shrink: 0;
+        }
+
+        .btn {
+            background: var(--primary);
+            color: var(--accent);
+            padding: 15px 50px;
+            font-family: 'Times New Roman', serif;
+            font-size: 1.2rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            border: 2px solid var(--accent);
+            cursor: pointer;
+            transition: transform 0.1s;
+            box-shadow: 0 4px 0 #4a0010;
+        }
+
+        .btn:hover { filter: brightness(1.1); }
+        .btn:active { transform: translateY(4px); box-shadow: none; }
+
+        /* === REPORT CARD === */
+        .report-wrapper {
+            padding: 40px;
+            overflow-y: auto;
+            text-align: center;
+        }
+
+        .score-display {
+            font-size: 6rem;
+            font-weight: bold;
+            color: var(--primary);
+            margin: 20px 0;
+            line-height: 1;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 15px 40px;
+            border: 4px solid;
+            font-size: 2rem;
+            font-weight: bold;
+            margin: 20px 0;
+            transform: rotate(-3deg);
+            text-transform: uppercase;
+        }
+
+        .analysis-table {
+            width: 100%;
+            max-width: 800px;
+            margin: 30px auto;
+            border-collapse: collapse;
+            text-align: left;
+            background: white;
+            border: 1px solid #ccc;
+        }
+        .analysis-table th, .analysis-table td {
+            padding: 15px;
+            border-bottom: 1px solid #ccc;
+            font-size: 1.2rem;
+        }
+        .analysis-table th { background: var(--primary); color: white; }
+
+        @media (max-width: 768px) {
+            .q-stage { padding: 20px; }
+            .hero-title { font-size: 2rem; }
+            .hud { padding: 10px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+
+    <!-- START SCREEN -->
+    <div id="startScreen" class="screen">
+        <div class="start-wrapper">
+            <h1 class="hero-title">ELITE SELECTION ENTRANCE EXAMINATION</h1>
+            <div class="subtitle">Proficiency Assessment for Intensive M4 Program (Top 0.5%)</div>
+
+            <div class="instruction-box">
+                <h3>INSTRUCTIONS TO CANDIDATES</h3>
+                <ul>
+                    <li><strong>Objective:</strong> Identify the top 25 of 5,000 candidates.</li>
+                    <li><strong>Difficulty:</strong> CEFR B2-C1 (Advanced).</li>
+                    <li><strong>Time Protocol:</strong> 60 Minutes Total.</li>
+                    <li><strong>Fuse System:</strong> Auto-advance timers on every question. Speed is critical.</li>
+                    <li><strong>No Return:</strong> Forward navigation only. Hesitation results in lost points.</li>
+                </ul>
+            </div>
+
+            <div class="input-group"><input type="text" id="studentName" placeholder="Full Candidate Name"></div>
+            <div class="input-group"><input type="text" id="studentID" placeholder="Exam ID Code"></div>
+            
+            <button class="btn" onclick="ExamEngine.start()">Begin Assessment</button>
+        </div>
+    </div>
+
+    <!-- EXAM SCREEN -->
+    <div id="examScreen" class="screen hidden">
+        <div class="hud">
+            <div style="font-size: 1.4rem; font-weight: bold;">ITEM <span id="qNum">1</span> / 50</div>
+            <div class="timer-box" id="globalTimer">60:00</div>
+        </div>
+
+        <div class="fuse-track">
+            <div class="fuse-fill" id="fuseBar"></div>
+        </div>
+
+        <div class="q-stage" id="questionStage">
+            <!-- Dynamic Content -->
+        </div>
+
+        <div class="controls">
+            <button class="btn" id="nextBtn" onclick="ExamEngine.next()">Submit Selection</button>
+        </div>
+    </div>
+
+    <!-- REPORT SCREEN -->
+    <div id="reportScreen" class="screen hidden">
+        <div class="report-wrapper" id="reportContent">
+            <!-- Dynamic Report -->
+        </div>
+    </div>
+
+</div>
+
+<script>
+/**
+ * ESEE ENGINE (Elite Selection)
+ * 50 Questions | 60 Minutes | Dual Timers
+ */
+
+// --- 1. EXAM CONTENT ---
+const EXAM_DATA = [
+    // SECTION I: ADVANCED STRUCTURE (15 Qs, 45s each)
+    { id: 1, sec: "I. Advanced Structure & Usage", time: 45, text: "__________ the heavy rain, the football match continued uninterrupted.", options: ["a) Although", "b) Even though", "c) Despite", "d) Because"], correct: 2 },
+    { id: 2, sec: "I. Advanced Structure & Usage", time: 45, text: "It is essential that every applicant __________ the instructions carefully before submitting the form.", options: ["a) follows", "b) follow", "c) following", "d) to follow"], correct: 1 },
+    { id: 3, sec: "I. Advanced Structure & Usage", time: 45, text: "__________ I known the potential risks, I would have invested differently.", options: ["a) If", "b) Should", "c) Had", "d) Were"], correct: 2 },
+    { id: 4, sec: "I. Advanced Structure & Usage", time: 45, text: "The number of students absent due to the flu __________ increasing rapidly this week.", options: ["a) are", "b) is", "c) have been", "d) were"], correct: 1 },
+    { id: 5, sec: "I. Advanced Structure & Usage", time: 45, text: "The report, __________ by the committee, revealed significant discrepancies in the budget.", options: ["a) writing", "b) written", "c) which wrote", "d) was written"], correct: 1 },
+    { id: 6, sec: "I. Advanced Structure & Usage", time: 45, text: "Only when the manager arrived __________ to discuss the new policy.", options: ["a) the staff began", "b) did the staff begin", "c) began the staff", "d) the staff did begin"], correct: 1 },
+    { id: 7, sec: "I. Advanced Structure & Usage", time: 45, text: "I look forward to __________ you at the summit next month.", options: ["a) see", "b) saw", "c) seeing", "d) be seen"], correct: 2 },
+    { id: 8, sec: "I. Advanced Structure & Usage", time: 45, text: "The boy __________ bicycle was stolen is waiting at the police station.", options: ["a) who", "b) whom", "c) which", "d) whose"], correct: 3 },
+    { id: 9, sec: "I. Advanced Structure & Usage", time: 45, text: "If I __________ you, I would seize this opportunity immediately.", options: ["a) was", "b) were", "c) am", "d) have been"], correct: 1 },
+    { id: 10, sec: "I. Advanced Structure & Usage", time: 45, text: "Neither the principal nor the teachers __________ aware of the sudden schedule change.", options: ["a) is", "b) are", "c) has", "d) was"], correct: 1 },
+    { id: 11, sec: "I. Advanced Structure & Usage", time: 45, text: "She suggested that he __________ a specialist regarding his condition.", options: ["a) sees", "b) saw", "c) see", "d) has seen"], correct: 2 },
+    { id: 12, sec: "I. Advanced Structure & Usage", time: 45, text: "By the time you arrive, we __________ the project.", options: ["a) will finish", "b) finished", "c) have finished", "d) will have finished"], correct: 3 },
+    { id: 13, sec: "I. Advanced Structure & Usage", time: 45, text: "We had the mechanic __________ the engine completely.", options: ["a) overhaul", "b) overhauled", "c) to overhaul", "d) overhauling"], correct: 0 },
+    { id: 14, sec: "I. Advanced Structure & Usage", time: 45, text: "Hard __________ he tried, he could not lift the heavy box.", options: ["a) although", "b) as", "c) if", "d) though"], correct: 1 },
+    { id: 15, sec: "I. Advanced Structure & Usage", time: 45, text: "__________ of the information provided in the brochure was incorrect.", options: ["a) Many", "b) Some", "c) A few", "d) Few"], correct: 1 },
+
+    // SECTION II: ERROR IDENTIFICATION (15 Qs, 45s each)
+    { id: 16, sec: "II. Error Identification", time: 45, text: "Select the ERROR: The committee <u>has</u> decided <u>to postpone</u> the meeting <u>to</u> next Monday. <u>No error</u>", options: ["a) has", "b) to postpone", "c) to", "d) No error"], correct: 2 },
+    { id: 17, sec: "II. Error Identification", time: 45, text: "Select the ERROR: Each of the students <u>were</u> given <u>a</u> certificate <u>of</u> participation. <u>No error</u>", options: ["a) were", "b) a", "c) of", "d) No error"], correct: 0 },
+    { id: 18, sec: "II. Error Identification", time: 45, text: "Select the ERROR: Despite <u>he was</u> exhausted, he continued to work <u>late</u> into the night to meet the <u>deadline</u>. <u>No error</u>", options: ["a) he was", "b) exhausted", "c) late", "d) deadline"], correct: 0 },
+    { id: 19, sec: "II. Error Identification", time: 45, text: "Select the ERROR: She is interested <u>in learning</u> how to play the piano, <u>sing</u> opera, and compose music. <u>No error</u>", options: ["a) in learning", "b) sing", "c) compose", "d) No error"], correct: 1 },
+    { id: 20, sec: "II. Error Identification", time: 45, text: "Select the ERROR: Bangkok is famous for its <u>beauty</u> temples, bustling markets, and vibrant street life. <u>No error</u>", options: ["a) famous", "b) beauty", "c) bustling", "d) vibrant"], correct: 1 },
+    { id: 21, sec: "II. Error Identification", time: 45, text: "Select the ERROR: If I <u>known</u> about the traffic, I would have left earlier to avoid <u>missing</u> the flight. <u>No error</u>", options: ["a) known", "b) would have", "c) missing", "d) No error"], correct: 0 },
+    { id: 22, sec: "II. Error Identification", time: 45, text: "Select the ERROR: The information you gave me yesterday <u>were</u> very beneficial for my research. <u>No error</u>", options: ["a) information", "b) were", "c) beneficial", "d) research"], correct: 1 },
+    { id: 23, sec: "II. Error Identification", time: 45, text: "Select the ERROR: He stopped <u>to smoke</u> last year because he was concerned about his <u>deteriorating</u> health. <u>No error</u>", options: ["a) stopped", "b) to smoke", "c) concerned", "d) deteriorating"], correct: 1 },
+    { id: 24, sec: "II. Error Identification", time: 45, text: "Select the ERROR: There <u>is</u> many reasons why people choose to migrate to <u>urban</u> areas. <u>No error</u>", options: ["a) is", "b) why", "c) migrate", "d) urban"], correct: 0 },
+    { id: 25, sec: "II. Error Identification", time: 45, text: "Select the ERROR: This is the <u>more</u> challenging assignment that I have ever <u>encountered</u>. <u>No error</u>", options: ["a) more", "b) assignment", "c) have ever", "d) encountered"], correct: 0 },
+    { id: 26, sec: "II. Error Identification", time: 45, text: "Select the ERROR: Hardly <u>had he</u> arrived at the station <u>than</u> the train departed. <u>No error</u>", options: ["a) Hardly", "b) had he", "c) than", "d) departed"], correct: 2 },
+    { id: 27, sec: "II. Error Identification", time: 45, text: "Select the ERROR: The manager, <u>together</u> with his <u>assistants</u>, <u>are</u> going to the conference in Singapore. <u>No error</u>", options: ["a) together", "b) assistants", "c) are", "d) conference"], correct: 2 },
+    { id: 28, sec: "II. Error Identification", time: 45, text: "Select the ERROR: We look <u>forward</u> to <u>hear</u> from you regarding the proposal. <u>No error</u>", options: ["a) forward", "b) hear", "c) regarding", "d) proposal"], correct: 1 },
+    { id: 29, sec: "II. Error Identification", time: 45, text: "Select the ERROR: The <u>economy</u> situation is fluctuating, causing investors to be cautious about spending. <u>No error</u>", options: ["a) economy", "b) fluctuating", "c) cautious", "d) spending"], correct: 0 },
+    { id: 30, sec: "II. Error Identification", time: 45, text: "Select the ERROR: <u>Evaluation</u> the students' performance is the most critical task for a teacher. <u>No error</u>", options: ["a) Evaluation", "b) most", "c) for", "d) teacher"], correct: 0 },
+
+    // SECTION III: CRITICAL READING (10 Qs, 120s each)
+    { id: 31, sec: "III. Critical Reading", time: 120, 
+      context: "<strong>Passage A: Digital Minimalism</strong><br>In an era dominated by smartphones, 'digital detox' has gained traction. Proponents argue constant connectivity leads to anxiety. However, critics suggest detoxes are merely temporary fixes. They advocate for 'digital minimalism': using technology only when it adds value and ruthlessly eliminating it when it does not.",
+      text: "The term 'digital minimalism' differs from 'digital detox' primarily because it emphasizes:", 
+      options: ["a) Complete abstinence from technology.", "b) A temporary period of rest.", "c) Intentional and selective usage.", "d) Government regulation."], correct: 2 },
+    { id: 32, sec: "III. Critical Reading", time: 120, 
+      context: "<strong>Passage Context:</strong> The passage suggests the 'barrage' of notifications triggers dopamine loops bordering on addiction.",
+      text: "The author uses 'barrage' to imply notifications are:", 
+      options: ["a) Helpful and timely.", "b) Overwhelming and aggressive.", "c) Silent and subtle.", "d) Infrequent but important."], correct: 1 },
+    { id: 33, sec: "III. Critical Reading", time: 120, 
+      context: "<strong>Passage Context:</strong> The author presents both proponents and critics' views on technology usage.",
+      text: "Which best describes the author's tone?", 
+      options: ["a) Critical and dismissive.", "b) Objective and analytical.", "c) Emotional and aggressive.", "d) Indifferent."], correct: 1 },
+    { id: 34, sec: "III. Critical Reading", time: 120, 
+      context: "<strong>Passage Context:</strong> 'Digital minimalism: using technology only when it adds value and ruthlessly eliminating it when it does not.'",
+      text: "It can be inferred that 'digital minimalism' requires the user to:", 
+      options: ["a) Be passive consumers.", "b) Exercise active judgment and discipline.", "c) Buy expensive devices.", "d) Delete social media permanently."], correct: 1 },
+    { id: 35, sec: "III. Critical Reading", time: 120, 
+      context: "<strong>Passage Context:</strong> '...triggers dopamine loops bordering on addiction.'",
+      text: "The passage suggests the 'dopamine loop' is related to:", 
+      options: ["a) The joy of connecting.", "b) A biological cycle similar to addiction.", "c) Physical pain.", "d) Battery chemistry."], correct: 1 },
+    
+    // Passage B
+    { id: 36, sec: "III. Critical Reading", time: 120, 
+      context: "<strong>Passage B: Urban Heat Islands</strong><br>Data indicates cities are significantly warmer than rural surroundings due to the replacement of vegetation with heat-absorbing concrete and asphalt. Planners aim to mitigate these effects through strategies like cool roofs and increasing canopy cover.",
+      text: "According to the UHI concept, cities are warmer due to:", 
+      options: ["a) Global warming affecting only cities.", "b) Replacement of natural landscapes with concrete.", "c) Lack of air conditioning.", "d) Migration to islands."], correct: 1 },
+    { id: 37, sec: "III. Critical Reading", time: 120, 
+      context: "<strong>Context:</strong> 'Planners aim to mitigate these effects...'",
+      text: "The word 'mitigate' means to:", 
+      options: ["a) Worsen.", "b) Ignore.", "c) Alleviate/Reduce.", "d) Calculate."], correct: 2 },
+    { id: 38, sec: "III. Critical Reading", time: 120, 
+      context: "<strong>Context:</strong> Strategies include cool roofs and increasing canopy cover.",
+      text: "Which strategy is suggested to combat the heat island effect?", 
+      options: ["a) Building concrete structures.", "b) Increasing density.", "c) Incorporating green spaces.", "d) Removing public transport."], correct: 2 },
+    { id: 39, sec: "III. Critical Reading", time: 120, 
+      context: "<strong>Context:</strong> Rapid urbanization often outpaces infrastructure development.",
+      text: "The relationship between 'urbanization' and 'infrastructure' in developing nations is described as:", 
+      options: ["a) Perfectly balanced.", "b) Urbanization outpacing infrastructure.", "c) Infrastructure growing faster.", "d) Non-existent."], correct: 1 },
+    { id: 40, sec: "III. Critical Reading", time: 120, 
+      context: "<strong>Context:</strong> This leads to the proliferation of informal settlements.",
+      text: "What implies a 'proliferation' of informal settlements?", 
+      options: ["a) A rapid decrease.", "b) A rapid increase.", "c) A slow improvement.", "d) Legalization."], correct: 1 },
+
+    // SECTION IV: CLOZE TEST (10 Qs, 45s each)
+    { id: 41, sec: "IV. Cloze Test", time: 45, 
+      context: "<strong>Passage:</strong> Climate change is one of the most <strong>(41)</strong> issues of our time. It is largely caused by the <strong>(42)</strong> of greenhouse gases.",
+      text: "Select the word for (41):", options: ["a) trivial", "b) significant", "c) optional", "d) minor"], correct: 1 },
+    { id: 42, sec: "IV. Cloze Test", time: 45, 
+      context: "<strong>Passage:</strong> It is largely caused by the <strong>(42)</strong> of greenhouse gases. This leads to <strong>(43)</strong> weather patterns.",
+      text: "Select the word for (42):", options: ["a) emission", "b) omission", "c) admission", "d) permission"], correct: 0 },
+    { id: 43, sec: "IV. Cloze Test", time: 45, 
+      context: "<strong>Passage:</strong> This leads to <strong>(43)</strong> weather patterns, such as droughts and floods. To <strong>(44)</strong> this problem, we must shift to renewable energy.",
+      text: "Select the word for (43):", options: ["a) predict", "b) predictable", "c) unpredictable", "d) unpredicting"], correct: 2 },
+    { id: 44, sec: "IV. Cloze Test", time: 45, 
+      context: "<strong>Passage:</strong> To <strong>(44)</strong> this problem, we must shift to renewable energy. If we do not act, the consequences will be <strong>(45)</strong>.",
+      text: "Select the word for (44):", options: ["a) increase", "b) combat", "c) create", "d) ignore"], correct: 1 },
+    { id: 45, sec: "IV. Cloze Test", time: 45, 
+      context: "<strong>Passage:</strong> If we do not act, the consequences will be <strong>(45)</strong>. Meanwhile, AI is advancing at a <strong>(46)</strong> pace.",
+      text: "Select the word for (45):", options: ["a) beneficial", "b) advantageous", "c) disastrous", "d) harmless"], correct: 2 },
+    { id: 46, sec: "IV. Cloze Test", time: 45, 
+      context: "<strong>Passage:</strong> Meanwhile, AI is advancing at a <strong>(46)</strong> pace. While it promises benefits, it raises the risk of job <strong>(47)</strong>.",
+      text: "Select the word for (46):", options: ["a) slow", "b) stagnant", "c) rapid", "d) leisure"], correct: 2 },
+    { id: 47, sec: "IV. Cloze Test", time: 45, 
+      context: "<strong>Passage:</strong> It raises the risk of job <strong>(47)</strong>. Bias in algorithms can lead to unfair <strong>(48)</strong>.",
+      text: "Select the word for (47):", options: ["a) displacement", "b) placement", "c) appointment", "d) employment"], correct: 0 },
+    { id: 48, sec: "IV. Cloze Test", time: 45, 
+      context: "<strong>Passage:</strong> Bias in algorithms can lead to unfair <strong>(48)</strong>. Experts emphasize the need for strict <strong>(49)</strong>.",
+      text: "Select the word for (48):", options: ["a) discrimination", "b) equality", "c) fairness", "d) justice"], correct: 0 },
+    { id: 49, sec: "IV. Cloze Test", time: 45, 
+      context: "<strong>Passage:</strong> Experts emphasize the need for strict <strong>(49)</strong> to ensure AI benefits humanity.",
+      text: "Select the word for (49):", options: ["a) deregulation", "b) regulations", "c) chaos", "d) neglect"], correct: 1 },
+    { id: 50, sec: "IV. Cloze Test", time: 45, 
+      context: "<strong>Passage:</strong> Balancing innovation with safety is the <strong>(50)</strong> challenge.",
+      text: "Select the word for (50):", options: ["a) ultimate", "b) easy", "c) simple", "d) worthless"], correct: 0 }
+];
+
+// --- 2. ENGINE LOGIC ---
+const ExamEngine = {
+    data: {
+        student: { name: '', id: '' },
+        currentIdx: 0,
+        answers: {},
+        score: 0,
+        globalTime: 3600, // 60 mins
+        qTime: 0,
+        qMax: 0,
+        timerInt: null,
+        globalInt: null,
+        submitted: false
+    },
+
+    start() {
+        const n = document.getElementById("studentName").value;
+        const i = document.getElementById("studentID").value;
+        if(!n || !i) return alert("Please enter Candidate Name and ID.");
+        
+        this.data.student = { name: n, id: i };
+        
+        document.getElementById("startScreen").classList.add("hidden");
+        document.getElementById("examScreen").classList.remove("hidden");
+        
+        this.startGlobalTimer();
+        this.loadQuestion(0);
+    },
+
+    startGlobalTimer() {
+        const el = document.getElementById("globalTimer");
+        this.data.globalInt = setInterval(() => {
+            this.data.globalTime--;
+            let m = Math.floor(this.data.globalTime / 60).toString().padStart(2,'0');
+            let s = (this.data.globalTime % 60).toString().padStart(2,'0');
+            el.innerText = `${m}:${s}`;
+            
+            if (this.data.globalTime <= 0) this.finish();
+        }, 1000);
+    },
+
+    loadQuestion(idx) {
+        if (idx >= EXAM_DATA.length) return this.finish();
+        
+        this.data.currentIdx = idx;
+        const q = EXAM_DATA[idx];
+        
+        document.getElementById("qNum").innerText = idx + 1;
+        
+        // Timer Setup
+        this.data.qMax = q.time;
+        this.data.qTime = q.time;
+        this.startFuse();
+
+        const stage = document.getElementById("questionStage");
+        stage.innerHTML = '';
+        
+        // Question Render
+        let html = `<div class="q-meta">${q.sec}</div>`;
+        if (q.context) html += `<div class="q-context">${q.context}</div>`;
+        html += `<div class="q-text">${q.text}</div>`;
+        
+        html += `<div class="options-grid">`;
+        q.options.forEach((opt, i) => {
+            html += `<div class="option-card" onclick="ExamEngine.selectOpt(this, ${i})">${opt}</div>`;
+        });
+        html += `</div>`;
+        
+        stage.innerHTML = html;
+    },
+
+    startFuse() {
+        clearInterval(this.data.timerInt);
+        const bar = document.getElementById("fuseBar");
+        bar.style.width = '100%';
+        bar.style.background = 'var(--secondary)';
+        
+        this.data.timerInt = setInterval(() => {
+            this.data.qTime--;
+            const pct = (this.data.qTime / this.data.qMax) * 100;
+            bar.style.width = pct + '%';
+            
+            if (pct < 30) bar.style.background = 'var(--danger)';
+            
+            if (this.data.qTime <= 0) this.next(true); // Forced skip
+        }, 1000);
+    },
+
+    selectOpt(el, idx) {
+        document.querySelectorAll('.option-card').forEach(c => c.classList.remove('selected'));
+        el.classList.add('selected');
+        this.data.answers[this.data.currentIdx] = idx;
+    },
+
+    next(forced = false) {
+        this.loadQuestion(this.data.currentIdx + 1);
+    },
+
+    finish() {
+        if (this.data.submitted) return;
+        this.data.submitted = true;
+        clearInterval(this.data.timerInt);
+        clearInterval(this.data.globalInt);
+        
+        this.calculateScore();
+        this.generateReport();
+        
+        document.getElementById("examScreen").classList.add("hidden");
+        document.getElementById("reportScreen").classList.remove("hidden");
+    },
+
+    calculateScore() {
+        let earned = 0;
+        let breakdown = { "I": 0, "II": 0, "III": 0, "IV": 0 };
+        
+        EXAM_DATA.forEach((q, idx) => {
+            const ans = this.data.answers[idx];
+            if (ans === q.correct) {
+                earned++;
+                // Section mapping
+                if(idx < 15) breakdown["I"]++;
+                else if(idx < 30) breakdown["II"]++;
+                else if(idx < 40) breakdown["III"]++;
+                else breakdown["IV"]++;
+            }
+        });
+        
+        this.data.score = earned;
+        this.data.breakdown = breakdown;
+    },
+
+    generateReport() {
+        const score = this.data.score;
+        let status = "NOT SELECTED";
+        let color = "var(--danger)";
+        let borderColor = "var(--danger)";
+        
+        // Scoring logic derived from prompt: 46+ Elite, 43-45 Waitlist
+        if (score >= 46) { 
+            status = "ELITE SELECTION (Top 0.5%)"; 
+            color = "var(--success)"; 
+            borderColor = "var(--success)";
+        }
+        else if (score >= 43) { 
+            status = "WAITLIST"; 
+            color = "var(--accent)"; 
+            borderColor = "var(--accent)";
+        }
+
+        const html = `
+            <div class="score-display" style="color:${color}; border-color:${borderColor}">${score}</div>
+            <div style="font-size:1.5rem; margin-bottom:10px;">/ 50</div>
+            <div class="status-badge" style="background:${color}">${status}</div>
+            
+            <div class="instruction-box" style="margin: 0 auto; text-align:left;">
+                <h3 style="text-align:center;">Candidate Performance Profile</h3>
+                <table class="analysis-table">
+                    <tr><th>Section</th><th>Score</th><th>Max</th></tr>
+                    <tr><td>I. Advanced Structure</td><td>${this.data.breakdown["I"]}</td><td>15</td></tr>
+                    <tr><td>II. Error Identification</td><td>${this.data.breakdown["II"]}</td><td>15</td></tr>
+                    <tr><td>III. Critical Reading</td><td>${this.data.breakdown["III"]}</td><td>10</td></tr>
+                    <tr><td>IV. Cloze Test</td><td>${this.data.breakdown["IV"]}</td><td>10</td></tr>
+                    <tr style="background:#eee; font-weight:bold;"><td>TOTAL</td><td>${score}</td><td>50</td></tr>
+                </table>
+                <p><strong>Examiner Note:</strong> ${score >= 46 ? 'Candidate demonstrates exceptional mastery of B2/C1 structures.' : 'Proficient but lacks the high-precision required for the Elite Cohort.'}</p>
+            </div>
+            
+            <p style="margin-top:20px; font-style:italic;">Candidate: ${this.data.student.name} | ID: ${this.data.student.id}</p>
+            <button class="btn" style="margin-top:30px" onclick="window.print()">Print Official Record</button>
+        `;
+        
+        document.getElementById("reportContent").innerHTML = html;
+    }
+};
+</script>
+</body>
+</html>
